@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Médico & Triagem</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: #f0f4f8; color: #1e293b; padding: 20px; }
+  
+  header { background: #1e3e62; color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 1.6rem; }
+  .dica-uso { background: #e0f2fe; color: #0369a1; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; border-left: 5px solid #0284c7; font-size: 0.95rem; }
+
+  .container { display: grid; grid-template-columns: 1fr 1.6fr; gap: 25px; }
+  @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+
+  .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+  .card h2 { font-size: 1.3rem; color: #1e3e62; margin-bottom: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+
+  .form-group { margin-bottom: 15px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; color: #334155; }
+  input, select { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+  input:focus, select:focus { outline: none; border-color: #0284c7; }
+
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .btn-primary { background: #0284c7; color: white; }
+  .btn-primary:hover { background: #0369a1; }
+  
+  .config-medico { background: #f8fafc; padding: 15px; border-radius: 12px; border: 1.5px solid #cbd5e1; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+  .fila-lista { display: flex; flex-direction: column; gap: 12px; }
+  .paciente-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-radius: 12px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-left-width: 8px; flex-wrap: wrap; gap: 10px; }
+  
+  /* Bordas por Urgência */
+  .borda-emergencia { border-left-color: #d90429; }
+  .borda-muito-urgente { border-left-color: #f77f00; }
+  .borda-urgente { border-left-color: #fcbf49; }
+  .borda-pouco-urgente { border-left-color: #2b9348; }
+  .borda-nao-urgente { border-left-color: #0077b6; }
+
+  .tag-urg { font-size: 0.8rem; font-weight: bold; padding: 4px 10px; border-radius: 20px; color: white; display: inline-block; margin-bottom: 4px; }
+  .bg-emergencia { background: #d90429; }
+  .bg-muito-urgente { background: #f77f00; }
+  .bg-urgente { background: #fcbf49; color: #111; }
+  .bg-pouco-urgente { background: #2b9348; }
+  .bg-nao-urgente { background: #0077b6; }
+
+  .acoes-paciente { display: flex; gap: 8px; }
+  .btn-chamar { background: #16a34a; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+  .btn-chamar:hover { background: #15803d; }
+  .btn-atendido { background: #64748b; color: white; border: none; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+  .btn-atendido:hover { background: #475569; }
+  .btn-limpar { background: #ef4444; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🩺 Sistema Médico & Triagem</h1>
+  <button class="btn-limpar" onclick="resetarTudo()">🗑️ Zerar Sistema</button>
+</header>
+
+<div class="dica-uso">
+  <strong>💡 Como brincar:</strong> Deixe o arquivo <b>1_Painel_Exibicao.html</b> aberto em uma janela/tela (na TV ou monitor) e clique no botão laranja dela para ativar o som. Use esta tela aqui para cadastrar os pacientes na triagem e chamá-los!
+</div>
+
+<div class="container">
+  <!-- COLUNA 1: TRIAGEM -->
+  <section class="card">
+    <h2>📋 1. Triagem (Cadastrar Paciente)</h2>
+    <form id="form-triagem" onsubmit="adicionarPaciente(event)">
+      <div class="form-group">
+        <label>Nome do Paciente:</label>
+        <input type="text" id="nome-paciente" placeholder="Ex: João Silva" required>
+      </div>
+
+      <div class="form-group">
+        <label>Nível de Urgência (Protocolo Manchester):</label>
+        <select id="nivel-urgencia">
+          <option value="Emergência">🔴 1 - Emergência (Atendimento Imediato)</option>
+          <option value="Muito Urgente">🟠 2 - Muito Urgente</option>
+          <option value="Urgente" selected>🟡 3 - Urgente</option>
+          <option value="Pouco Urgente">🟢 4 - Pouco Urgente</option>
+          <option value="Não Urgente">🔵 5 - Não Urgente</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Sintoma / Motivo (opcional):</label>
+        <input type="text" id="sintoma-paciente" placeholder="Ex: Dor de garganta, febre...">
+      </div>
+
+      <button type="submit" class="btn btn-primary">➕ Colocar na Fila de Espera</button>
+    </form>
+  </section>
+
+  <!-- COLUNA 2: CONSULTÓRIO MÉDICO -->
+  <section class="card">
+    <h2>👨‍⚕️ 2. Consultório Médico (Chamar Paciente)</h2>
+    
+    <div class="config-medico">
+      <div>
+        <label>Nome do(a) Médico(a):</label>
+        <input type="text" id="nome-medico" value="Dr. Lucas" placeholder="Ex: Dra. Ana">
+      </div>
+      <div>
+        <label>Sala / Consultório:</label>
+        <input type="text" id="sala-medico" value="Consultório 01" placeholder="Ex: Sala 02">
+      </div>
+    </div>
+
+    <h3 style="font-size: 1.05rem; color: #475569; margin-bottom: 12px;">Fila de Espera (Ordenada por Urgência):</h3>
+    <div class="fila-lista" id="lista-fila">
+      <!-- Lista preenchida via JS -->
+    </div>
+  </section>
+</div>
+
+<script>
+  const PESO_URGENCIA = {
+    'Emergência': 1,
+    'Muito Urgente': 2,
+    'Urgente': 3,
+    'Pouco Urgente': 4,
+    'Não Urgente': 5
+  };
+
+  let fila = JSON.parse(localStorage.getItem('consultorio_fila') || '[]');
+  let contadorSenha = parseInt(localStorage.getItem('consultorio_contador') || '1');
+
+  function salvarFila() {
+    localStorage.setItem('consultorio_fila', JSON.stringify(fila));
+    localStorage.setItem('consultorio_contador', contadorSenha.toString());
+    renderizarFila();
+  }
+
+  function gerarCodigoSenha(urgencia, numero) {
+    const prefixo = (urgencia === 'Emergência' || urgencia === 'Muito Urgente') ? 'P' : 'N';
+    return prefixo + String(numero).padStart(3, '0');
+  }
+
+  function adicionarPaciente(e) {
+    e.preventDefault();
+    const nome = document.getElementById('nome-paciente').value.trim();
+    const urgencia = document.getElementById('nivel-urgencia').value;
+    const sintoma = document.getElementById('sintoma-paciente').value.trim();
+
+    if (!nome) return;
+
+    const novoPaciente = {
+      id: Date.now(),
+      senha: gerarCodigoSenha(urgencia, contadorSenha++),
+      nome: nome,
+      urgencia: urgencia,
+      sintoma: sintoma || 'Consulta geral',
+      peso: PESO_URGENCIA[urgencia]
+    };
+
+    fila.push(novoPaciente);
+    salvarFila();
+
+    document.getElementById('nome-paciente').value = '';
+    document.getElementById('sintoma-paciente').value = '';
+  }
+
+  function chamarPaciente(id) {
+    const paciente = fila.find(p => p.id === id);
+    if (!paciente) return;
+
+    const medico = document.getElementById('nome-medico').value.trim() || 'Médico de Plantão';
+    const sala = document.getElementById('sala-medico').value.trim() || 'Consultório 01';
+
+    const dadosChamada = {
+      chamadaId: Date.now() + Math.random(),
+      senha: paciente.senha,
+      nome: paciente.nome,
+      urgencia: paciente.urgencia,
+      medico: medico,
+      sala: sala
+    };
+
+    // Atualiza histórico
+    let historico = JSON.parse(localStorage.getItem('consultorio_historico') || '[]');
+    historico.unshift(dadosChamada);
+    historico = historico.slice(0, 8);
+
+    localStorage.setItem('consultorio_historico', JSON.stringify(historico));
+    localStorage.setItem('consultorio_chamada_atual', JSON.stringify(dadosChamada));
+
+    alert(`📢 Chamando ${paciente.nome} (${paciente.senha}) no painel!`);
+  }
+
+  function finalizarAtendimento(id) {
+    fila = fila.filter(p => p.id !== id);
+    salvarFila();
+  }
+
+  function resetarTudo() {
+    if (confirm('Deseja apagar todos os pacientes e reiniciar as senhas?')) {
+      fila = [];
+      contadorSenha = 1;
+      localStorage.removeItem('consultorio_fila');
+      localStorage.removeItem('consultorio_contador');
+      localStorage.removeItem('consultorio_chamada_atual');
+      localStorage.removeItem('consultorio_historico');
+      renderizarFila();
+    }
+  }
+
+  function getClassesUrgencia(urgencia) {
+    const mapa = {
+      'Emergência': { borda: 'borda-emergencia', bg: 'bg-emergencia' },
+      'Muito Urgente': { borda: 'borda-muito-urgente', bg: 'bg-muito-urgente' },
+      'Urgente': { borda: 'borda-urgente', bg: 'bg-urgente' },
+      'Pouco Urgente': { borda: 'borda-pouco-urgente', bg: 'bg-pouco-urgente' },
+      'Não Urgente': { borda: 'borda-nao-urgente', bg: 'bg-nao-urgente' }
+    };
+    return mapa[urgencia] || mapa['Não Urgente'];
+  }
+
+  function renderizarFila() {
+    const container = document.getElementById('lista-fila');
+    container.innerHTML = '';
+
+    if (fila.length === 0) {
+      container.innerHTML = '<p style="color:#64748b; text-align:center; padding:20px;">Nenhum paciente aguardando na fila.</p>';
+      return;
+    }
+
+    // Ordena por prioridade (menor peso primeiro) e depois por ordem de chegada (id)
+    const filaOrdenada = [...fila].sort((a, b) => {
+      if (a.peso !== b.peso) return a.peso - b.peso;
+      return a.id - b.id;
+    });
+
+    filaOrdenada.forEach(p => {
+      const classes = getClassesUrgencia(p.urgencia);
+      const div = document.createElement('div');
+      div.className = `paciente-item ${classes.borda}`;
+      div.innerHTML = `
+        <div>
+          <span class="tag-urg ${classes.bg}">${p.urgencia}</span>
+          <div style="font-size: 1.15rem; font-weight: bold;">[${p.senha}] ${p.nome}</div>
+          <div style="font-size: 0.9rem; color: #475569;">Queixa: ${p.sintoma}</div>
+        </div>
+        <div class="acoes-paciente">
+          <button class="btn-chamar" onclick="chamarPaciente(${p.id})">📢 Chamar</button>
+          <button class="btn-atendido" onclick="finalizarAtendimento(${p.id})" title="Concluir e tirar da fila">✅ Concluir</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  renderizarFila();
+</script>
+</body>
+</html>
